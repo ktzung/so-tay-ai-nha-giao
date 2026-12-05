@@ -44,37 +44,56 @@
         if (en.isIntersecting) {
           links.forEach(function (l) { l.classList.remove("active"); });
           a.classList.add("active");
+          var li = a.closest("li");
+          var parent = li && li.parentElement.closest("li");
+          if (parent) {
+            var pl = parent.querySelector("a");
+            if (pl) pl.classList.add("active");
+          }
         }
       });
-    }, { rootMargin: "-120px 0px -70% 0px" });
+    }, { rootMargin: "-132px 0px -70% 0px" });
     Object.keys(map).forEach(function (id) {
       var el = document.getElementById(id);
       if (el) obs.observe(el);
     });
   }
 
-  /* reading progress */
+  /* header state + reading progress */
   var prog = document.createElement("div");
-  prog.style.cssText = "position:fixed;top:0;left:0;height:3px;background:var(--amber);z-index:70;width:0";
+  prog.className = "readbar";
   document.body.appendChild(prog);
   var onScroll = function () {
     var h = document.documentElement.scrollHeight - window.innerHeight;
     prog.style.width = (h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0) + "%";
+    var tb = document.querySelector(".topbar");
+    if (tb) tb.classList.toggle("scrolled", window.scrollY > 8);
   };
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
   /* copy buttons */
+  function flash(btn, label) {
+    var old = btn.textContent; btn.textContent = label; btn.classList.add("done");
+    setTimeout(function () { btn.textContent = old; btn.classList.remove("done"); }, 1600);
+  }
+  function write(text, btn) {
+    var done = function () { flash(btn, "Đã sao chép"); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
+    else done();
+  }
   [].slice.call(document.querySelectorAll(".copy")).forEach(function (btn) {
     btn.addEventListener("click", function () {
       var card = btn.closest(".lib-card");
       var txt = card ? card.querySelector(".ptext").innerText.trim() : "";
-      var done = function () {
-        var old = btn.textContent; btn.textContent = "Đã sao chép";
-        setTimeout(function () { btn.textContent = old; }, 1600);
-      };
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, done);
-      else done();
+      write(txt, btn);
+    });
+  });
+  [].slice.call(document.querySelectorAll(".cal-copy")).forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var box = btn.closest(".cal");
+      var txt = box ? box.querySelector(".cal-body").innerText.trim() : "";
+      write(txt, btn);
     });
   });
 
